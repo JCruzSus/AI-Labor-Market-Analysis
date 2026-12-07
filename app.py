@@ -707,6 +707,7 @@ def build_modeling_section(model_comparison, permutation_importance):
     Supporting model-results section. This is deliberately not a seventh
     headline visualization; it documents predictive performance and limits.
     """
+    mae_fig, r2_fig = build_model_metric_charts(model_comparison)
     outcomes = [
         (
             "employment_growth_annualized_pct",
@@ -841,15 +842,11 @@ def build_modeling_section(model_comparison, permutation_importance):
                 style={"fontSize": "17px", "margin": "14px 0 4px"},
             ),
             dcc.Graph(
-                figure=build_model_metric_charts(
-                    model_comparison
-                )[0],
+                figure=mae_fig,
                 config={"displayModeBar": False},
             ),
             dcc.Graph(
-                figure=build_model_metric_charts(
-                    model_comparison
-                )[1],
+                figure=r2_fig,
                 config={"displayModeBar": False},
             ),
             *outcome_blocks,
