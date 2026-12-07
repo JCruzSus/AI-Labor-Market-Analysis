@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Downloaded/raw inputs and generated processed panels
+# Recreate these with the scripts described in README.md
+data/raw/*
+!data/raw/README.md
+data/processed/*
+!data/processed/README.md
+
+# Local/editor/OS files
+.vscode/
+.DS_Store
+Thumbs.db
