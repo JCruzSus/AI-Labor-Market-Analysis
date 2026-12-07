@@ -17,6 +17,10 @@ How did full-time, year-round employment and inflation-adjusted median earnings 
 
 The occupation-category filter applies to all six charts. AI-exposure groups use distinct high-contrast colors and marker shapes.
 
+## Predictive modeling section
+
+Below the six headline visualizations, the dashboard includes a supporting predictive-modeling section. It compares Ridge Regression, Random Forest, and Gradient Boosting against a training-mean benchmark for employment and real-earnings growth. Test-set R² and mean absolute error are reported, alongside permutation-importance summaries. The models did not outperform the benchmark, so these results are presented as a limitation of predictive performance rather than evidence that AI has no labor-market effect.
+
 ## Main data sources
 
 - **U.S. Census Bureau ACS 1-Year estimates:** B24124 (full-time, year-round occupation employment) and B24121 (median earnings for full-time, year-round workers).
