@@ -21,6 +21,8 @@ The occupation-category filter applies to all six charts. AI-exposure groups use
 
 Below the six headline visualizations, the dashboard includes a supporting predictive-modeling section. It compares Ridge Regression, Random Forest, and Gradient Boosting against a training-mean benchmark for employment and real-earnings growth. Test-set R² and mean absolute error are reported, alongside permutation-importance summaries. The models did not outperform the benchmark, so these results are presented as a limitation of predictive performance rather than evidence that AI has no labor-market effect.
 
+The section also includes two compact charts: side-by-side employment and real-earnings comparisons of test-set MAE (lower is better) and test-set R² (higher is better). Employment and earnings use separate panels so their MAE scales are not conflated. Detailed values remain available in the accompanying tables.
+
 ## Main data sources
 
 - **U.S. Census Bureau ACS 1-Year estimates:** B24124 (full-time, year-round occupation employment) and B24121 (median earnings for full-time, year-round workers).
