@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 from dash import Dash, dcc, html, Input, Output
 
 DATA = Path("data/processed")
@@ -583,6 +584,124 @@ def chart_employment_vs_earnings_growth(outcomes, selected_stem):
 
 
 
+
+
+def build_model_metric_charts(model_comparison):
+    """
+    Create two compact, side-by-side-panel comparisons:
+    - MAE (lower is better)
+    - Test R² (higher is better; zero is the reference line)
+
+    Employment and earnings are separated into independent panels because
+    their MAE scales differ. The tables remain below these charts for exact values.
+    """
+    outcomes = [
+        ("employment_growth_annualized_pct", "Employment growth"),
+        ("real_earnings_growth_annualized_pct", "Real earnings growth"),
+    ]
+    models = [
+        "Training mean benchmark",
+        "Ridge Regression",
+        "Random Forest",
+        "Gradient Boosting",
+    ]
+    model_colors = {
+        "Training mean benchmark": "#6B7280",
+        "Ridge Regression": "#0072B2",
+        "Random Forest": "#D55E00",
+        "Gradient Boosting": "#009E73",
+    }
+
+    def create_metric_figure(metric, title, axis_title, reference_zero=False):
+        fig = make_subplots(
+            rows=1,
+            cols=2,
+            subplot_titles=[outcomes[0][1], outcomes[1][1]],
+            horizontal_spacing=0.20,
+        )
+
+        for col, (outcome_key, outcome_title) in enumerate(outcomes, start=1):
+            subset = model_comparison[
+                model_comparison["outcome"].eq(outcome_key)
+            ].copy()
+
+            for model_name in models:
+                row = subset[subset["model"].eq(model_name)]
+                if row.empty:
+                    continue
+                value = pd.to_numeric(row.iloc[0][metric], errors="coerce")
+                if pd.isna(value):
+                    continue
+
+                fig.add_trace(
+                    go.Bar(
+                        x=[float(value)],
+                        y=[model_name],
+                        orientation="h",
+                        name=model_name,
+                        legendgroup=model_name,
+                        showlegend=(col == 1),
+                        marker=dict(color=model_colors[model_name]),
+                        hovertemplate=(
+                            f"<b>{model_name}</b><br>"
+                            f"{outcome_title}<br>"
+                            f"{axis_title}: %{{x:.3f}}"
+                            "<extra></extra>"
+                        ),
+                    ),
+                    row=1,
+                    col=col,
+                )
+
+            fig.update_yaxes(
+                categoryorder="array",
+                categoryarray=models,
+                autorange="reversed",
+                title_text=None,
+                row=1,
+                col=col,
+            )
+            fig.update_xaxes(
+                title_text=axis_title,
+                zeroline=reference_zero,
+                zerolinecolor="#64748B",
+                zerolinewidth=1.5,
+                row=1,
+                col=col,
+            )
+
+        fig.update_layout(
+            title=dict(text=title, x=0.02),
+            template="plotly_white",
+            height=390,
+            barmode="overlay",
+            legend=dict(
+                title="Model",
+                orientation="h",
+                yanchor="bottom",
+                y=1.10,
+                xanchor="left",
+                x=0,
+            ),
+            margin=dict(l=35, r=25, t=105, b=65),
+        )
+        return fig
+
+    mae_fig = create_metric_figure(
+        "MAE",
+        "Machine-learning model comparison: test MAE",
+        "MAE (percentage points; lower is better)",
+        reference_zero=False,
+    )
+    r2_fig = create_metric_figure(
+        "R2",
+        "Machine-learning model comparison: test R²",
+        "Test R² (higher is better)",
+        reference_zero=True,
+    )
+    return mae_fig, r2_fig
+
+
 def build_modeling_section(model_comparison, permutation_importance):
     """
     Supporting model-results section. This is deliberately not a seventh
@@ -716,6 +835,22 @@ def build_modeling_section(model_comparison, permutation_importance):
                 "on observations ending in 2023–2025. The benchmark predicts the "
                 "training-sample mean for every test observation.",
                 style={"fontSize": "14px", "color": "#526176", "lineHeight": "1.55"},
+            ),
+            html.H3(
+                "Predictive performance at a glance",
+                style={"fontSize": "17px", "margin": "14px 0 4px"},
+            ),
+            dcc.Graph(
+                figure=build_model_metric_charts(
+                    model_comparison
+                )[0],
+                config={"displayModeBar": False},
+            ),
+            dcc.Graph(
+                figure=build_model_metric_charts(
+                    model_comparison
+                )[1],
+                config={"displayModeBar": False},
             ),
             *outcome_blocks,
             html.P(
