@@ -206,9 +206,9 @@ def main():
                     "condition_number": condition,
                 })
 
-    report_path = RESULTS / "national_fixed_effects_regressions_REVISED.txt"
-    coef_path = RESULTS / "national_fixed_effects_key_coefficients_REVISED.csv"
-    diagnostics_path = RESULTS / "national_fixed_effects_diagnostics_REVISED.csv"
+    report_path = RESULTS / "national_fixed_effects_regressions.txt"
+    coef_path = RESULTS / "national_fixed_effects_key_coefficients.csv"
+    diagnostics_path = RESULTS / "national_fixed_effects_diagnostics.csv"
 
     report_path.write_text("\n".join(report_parts), encoding="utf-8")
     pd.DataFrame(coefficient_rows).to_csv(coef_path, index=False)
