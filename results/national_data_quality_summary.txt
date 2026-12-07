@@ -1,0 +1,9 @@
+NATIONAL OCCUPATION DATA QUALITY SUMMARY
+
+The panel contains national ACS observations for 2015–2019 and 2021–2025. The standard 2020 ACS 1-Year detailed-occupation estimate is unavailable and is not imputed.
+
+Year-level coverage is recorded in national_data_quality_report.csv. Occupation rows increased from 431 per year in 2015–2017 to 527 per year in 2018 onward, reflecting the occupation-code harmonization and available source coverage. AI exposure matches cover 323 occupations in the earlier 2015–2017 years and 412 occupations from 2018 onward.
+
+The 2021 growth observation annualizes the 2019–2021 interval over two years. It is not a strict one-year growth observation.
+
+Employment is full-time, year-round occupation employment (ACS B24124), not all employed persons. Earnings are median earnings for full-time, year-round workers, restated to 2025 dollars. Balanced group indices use consistent occupation cohorts across observed years to reduce composition effects.
