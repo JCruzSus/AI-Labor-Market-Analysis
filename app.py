@@ -24,6 +24,8 @@ PANEL_FILE = DATA / "national_occupation_panel.csv"
 OUTCOMES_FILE = DATA / "national_occupation_outcomes.csv"
 EMPLOYMENT_INDEX_FILE = DATA / "group_employment_index.csv"
 EARNINGS_INDEX_FILE = DATA / "group_real_earnings_index.csv"
+MODEL_COMPARISON_FILE = Path("results/national_growth_model_comparison.csv")
+MODEL_IMPORTANCE_FILE = Path("results/national_growth_permutation_importance.csv")
 
 EXPOSURE_ORDER = [
     "Lowest exposure", "Lower-middle", "Upper-middle", "Highest exposure"
@@ -580,11 +582,212 @@ def chart_employment_vs_earnings_growth(outcomes, selected_stem):
     return fig
 
 
+
+def build_modeling_section(model_comparison, permutation_importance):
+    """
+    Supporting model-results section. This is deliberately not a seventh
+    headline visualization; it documents predictive performance and limits.
+    """
+    outcomes = [
+        (
+            "employment_growth_annualized_pct",
+            "Employment growth prediction",
+        ),
+        (
+            "real_earnings_growth_annualized_pct",
+            "Real earnings growth prediction",
+        ),
+    ]
+    model_order = [
+        "Training mean benchmark",
+        "Ridge Regression",
+        "Random Forest",
+        "Gradient Boosting",
+    ]
+    feature_labels = {
+        "log_employment_lag": "Previous employment level",
+        "log_real_earnings_lag": "Previous real earnings level",
+        "ai_exposure_score": "AI exposure score",
+        "stem_category": "STEM classification",
+        "exposure_group": "AI-exposure group",
+        "year": "Year",
+        "interval_years": "Length of prior interval",
+    }
+
+    header_style = {
+        "padding": "9px 11px",
+        "textAlign": "left",
+        "borderBottom": "2px solid #d7dee8",
+        "backgroundColor": "#f1f5f9",
+        "fontSize": "13px",
+    }
+    cell_style = {
+        "padding": "8px 11px",
+        "borderBottom": "1px solid #e5eaf0",
+        "fontSize": "13px",
+    }
+
+    outcome_blocks = []
+    for outcome, title in outcomes:
+        subset = model_comparison[
+            model_comparison["outcome"].eq(outcome)
+        ].copy()
+        subset["model"] = pd.Categorical(
+            subset["model"], categories=model_order, ordered=True
+        )
+        subset = subset.sort_values("model")
+
+        rows = []
+        for row in subset.itertuples(index=False):
+            model_name = str(row.model)
+            is_benchmark = model_name == "Training mean benchmark"
+            value_style = {
+                **cell_style,
+                **({"fontWeight": "bold", "backgroundColor": "#f8fafc"}
+                   if is_benchmark else {}),
+            }
+            rows.append(
+                html.Tr([
+                    html.Td(model_name, style=value_style),
+                    html.Td(f"{float(row.R2):.3f}", style=value_style),
+                    html.Td(f"{float(row.MAE):.2f}", style=value_style),
+                    html.Td(f"{int(row.n_test):,}", style=value_style),
+                ])
+            )
+
+        outcome_blocks.append(
+            html.Div([
+                html.H3(title, style={"fontSize": "17px", "margin": "12px 0 8px"}),
+                html.Div(
+                    html.Table([
+                        html.Thead(html.Tr([
+                            html.Th("Model", style=header_style),
+                            html.Th("Test R²", style=header_style),
+                            html.Th("MAE (percentage points)", style=header_style),
+                            html.Th("Test observations", style=header_style),
+                        ])),
+                        html.Tbody(rows),
+                    ], style={
+                        "width": "100%",
+                        "borderCollapse": "collapse",
+                    }),
+                    style={"overflowX": "auto"},
+                ),
+            ])
+        )
+
+    # Report the highest permutation importance values for each outcome.
+    importance_blocks = []
+    for outcome, title in outcomes:
+        subset = permutation_importance[
+            permutation_importance["outcome"].eq(outcome)
+        ].copy()
+        subset["permutation_importance_mean"] = pd.to_numeric(
+            subset["permutation_importance_mean"], errors="coerce"
+        )
+        subset = subset.sort_values(
+            "permutation_importance_mean", ascending=False
+        ).head(3)
+
+        summaries = []
+        for row in subset.itertuples(index=False):
+            label = feature_labels.get(row.feature, str(row.feature))
+            summaries.append(
+                f"{label} ({float(row.permutation_importance_mean):.3f})"
+            )
+        if summaries:
+            importance_blocks.append(
+                html.P(
+                    f"{title}: " + "; ".join(summaries) + ".",
+                    style={"fontSize": "13px", "margin": "5px 0"},
+                )
+            )
+
+    return html.Div(
+        [
+            html.H2(
+                "Predictive Modeling Results",
+                style={"color": "#203354", "marginTop": "4px"},
+            ),
+            html.P(
+                "As a supporting analysis, we tested whether occupation characteristics "
+                "and recent employment/earnings levels could predict later growth. "
+                "Models were trained on observations ending in 2016–2022 and evaluated "
+                "on observations ending in 2023–2025. The benchmark predicts the "
+                "training-sample mean for every test observation.",
+                style={"fontSize": "14px", "color": "#526176", "lineHeight": "1.55"},
+            ),
+            *outcome_blocks,
+            html.P(
+                "How to read this: higher test R² and lower MAE indicate better "
+                "predictions. MAE is in percentage points of annualized growth. "
+                "All three machine-learning models had negative test R² and higher "
+                "MAE than the training-mean benchmark for both outcomes. Gradient "
+                "Boosting was the strongest of the three algorithms, but it did not "
+                "beat the benchmark. This means the models did not generalize well "
+                "to the held-out period; it does not mean AI has no labor-market effect.",
+                style={
+                    "fontSize": "13px",
+                    "color": "#46566b",
+                    "lineHeight": "1.55",
+                    "marginTop": "14px",
+                    "padding": "12px",
+                    "backgroundColor": "#f8fafc",
+                    "borderRadius": "8px",
+                },
+            ),
+            html.H3(
+                "Most useful predictive features",
+                style={"fontSize": "17px", "margin": "18px 0 6px"},
+            ),
+            *importance_blocks,
+            html.P(
+                "Permutation importance reports how much test-set R² changes when "
+                "one feature is shuffled. It describes predictive contribution "
+                "within the selected model; it is not a p-value or a causal effect.",
+                style={"fontSize": "12px", "color": "#64748b", "lineHeight": "1.5"},
+            ),
+            html.H3(
+                "Why these algorithms?",
+                style={"fontSize": "17px", "margin": "18px 0 6px"},
+            ),
+            html.Ul([
+                html.Li(
+                    "Ridge Regression provides a regularized linear baseline and "
+                    "helps limit overfitting when predictors are correlated."
+                ),
+                html.Li(
+                    "Random Forest captures nonlinear relationships and interactions "
+                    "by averaging many decision trees."
+                ),
+                html.Li(
+                    "Gradient Boosting builds trees sequentially to improve on "
+                    "earlier prediction errors and can capture more complex patterns."
+                ),
+            ], style={
+                "fontSize": "13px",
+                "color": "#46566b",
+                "lineHeight": "1.6",
+            }),
+        ],
+        style={
+            "backgroundColor": "white",
+            "border": "1px solid #e3e8ef",
+            "borderRadius": "12px",
+            "padding": "22px",
+            "marginBottom": "18px",
+            "boxShadow": "0 1px 3px rgba(15, 23, 42, 0.05)",
+        },
+    )
+
+
 def create_app():
     panel = load_csv(PANEL_FILE)
     outcomes = load_csv(OUTCOMES_FILE)
     employment_index = load_csv(EMPLOYMENT_INDEX_FILE)
     earnings_index = load_csv(EARNINGS_INDEX_FILE)
+    model_comparison = load_csv(MODEL_COMPARISON_FILE)
+    permutation_importance = load_csv(MODEL_IMPORTANCE_FILE)
 
     app = Dash(__name__)
     app.title = "U.S. Labor-Market Trends, 2015–2025"
@@ -685,6 +888,7 @@ def create_app():
                 style={"marginBottom": "6px"},
             ),
             html.Div(dcc.Graph(id="employment-earnings-growth"), style=card_style),
+            build_modeling_section(model_comparison, permutation_importance),
             html.Footer(
                 "Sources: U.S. Census Bureau ACS 1-Year Estimates (B24124 and B24121); "
                 "2010-to-2018 Census occupation crosswalk; 2018 Census STEM classification; "
